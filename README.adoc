@@ -10,6 +10,9 @@ Users can access the `shop` and the `checkout`, both are web apps.
 They have to authenticate themselves using their credentials with Keycloak and web apps using the _Authorization Code Flow_ to get the users access token via code-to-token exchange from the Keycloak server (using backchannel in `shop` app).
 The `shop` is a _Quarkus_ based application, using _Quarkus Extensions_, the `checkout` is a _React.JS_ based application, using the _keycloak-js JavaScript Adapter_.
 
+The `shop` authenticates itself as a client against Keycloak with a signed JWT (`private_key_jwt`) instead of a client secret, both for the code-to-token exchange and for the client credentials grant.
+It publishes the public key of its signing key at `/.well-known/jwks.json`, from where Keycloak fetches it (client setting _Use JWKS URL_).
+
 The `shop` gets its products from the `pim` (product information management) service, also a Quarkus based service, dealing with BearerOnly token validation.
 
 The `cart` service (Spring Boot based) stores the products a user wants to "buy".
@@ -37,7 +40,7 @@ For this, the apps and services can run HTTP-only: setting `HTTP_ONLY=true` in t
 Without it, everything keeps running on HTTPS as before.
 
 The link:./.devcontainer/devcontainer.json[dev container] starts link:./docker-compose.codespaces.yml[`docker-compose.codespaces.yml`] via link:./.devcontainer/start.sh[`start.sh`].
-The script also sets the Keycloak clients `shop` and `checkout` to the Codespaces URLs and generates a random Keycloak admin password, stored in `.devcontainer/.kc-admin-password`.
+The script also sets the Keycloak clients `shop` and `checkout` (including the JWKS URL of `shop`) to the Codespaces URLs and generates a random Keycloak admin password, stored in `.devcontainer/.kc-admin-password`.
 
 `CHECKOUT_CHECK_LOGIN_IFRAME=false` (default `true`) turns off the login status iframe of keycloak-js in the `checkout`.
 In Codespaces, a public port answers this iframe with GitHub's warning page, which can't be confirmed inside the iframe, so the `checkout` hangs unless the Keycloak URL was opened in the browser before.

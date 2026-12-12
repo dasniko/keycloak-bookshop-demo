@@ -45,7 +45,8 @@ client_id() {
 echo "Configuring Keycloak clients for the Codespaces URLs..."
 kcadm update "clients/$(client_id shop)" -r bookshop \
 	-s rootUrl="$(public_url 8081)" \
-	-s 'attributes."backchannel.logout.url"=http://bookshop:8081/backchannel-logout'
+	-s 'attributes."backchannel.logout.url"=http://bookshop:8081/backchannel-logout' \
+	-s 'attributes."jwks.url"=http://bookshop:8081/.well-known/jwks.json'
 kcadm update "clients/$(client_id checkout)" -r bookshop \
 	-s rootUrl="$(public_url 3000)"
 

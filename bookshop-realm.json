@@ -76,8 +76,7 @@
 		"surrogateAuthRequired" : false,
 		"enabled" : true,
 		"alwaysDisplayInConsole" : false,
-		"clientAuthenticatorType" : "client-secret",
-		"secret" : "28jNRzecdtvZCeIa9eLOHNYM4UayJdnV",
+		"clientAuthenticatorType" : "client-jwt",
 		"redirectUris" : [ "/oidc/callback" ],
 		"webOrigins" : [ ],
 		"notBefore" : 0,
@@ -92,6 +91,9 @@
 		"protocol" : "openid-connect",
 		"attributes" : {
 			"backchannel.logout.url": "https://bookshop:8081/backchannel-logout",
+			"use.jwks.url": "true",
+			"jwks.url": "https://bookshop:8081/.well-known/jwks.json",
+			"token.endpoint.auth.signing.alg": "RS256",
 			"post.logout.redirect.uris" : "/index.html",
 			"use.refresh.tokens" : "true",
 			"pkce.code.challenge.method" : "S256"

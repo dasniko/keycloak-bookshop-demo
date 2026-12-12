@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Purpose
 
-Demo landscape showing different kinds of user and client authentication with Keycloak (realm `bookshop`) across distributed web apps and services. It is a demo, not production code: TLS trust-all, self-signed `localhost` certs and a committed client secret are intentional.
+Demo landscape showing different kinds of user and client authentication with Keycloak (realm `bookshop`) across distributed web apps and services. It is a demo, not production code: TLS trust-all, self-signed `localhost` certs and a committed private key for the `shop` client JWT are intentional.
 
 ## Build & Run
 
@@ -20,7 +20,7 @@ docker compose up                 # Keycloak (imports bookshop-realm.json) + all
 ```
 
 - Keycloak for local runs: `http://localhost:8080`, admin/admin (via docker-compose). The realm export contains no human users, so create one in the admin console.
-- The `shop` client secret appears in three places that must stay in sync: `bookshop-realm.json`, the `SHOP_CLIENT_SECRET` default in `shop/application.properties`, and `docker-compose.yml`.
+- The `shop` client has no secret. It authenticates with `private_key_jwt`, see Architecture.
 - IntelliJ run configs for all four apps are in `.run/`.
 
 ## Architecture
@@ -29,7 +29,7 @@ Four modules, all served over HTTPS with the self-signed certs in each module's 
 
 | Module | Port | Tech | Keycloak role |
 |---|---|---|---|
-| `shop` | 8081 | Quarkus, Qute templates | Confidential client `shop`: Authorization Code Flow + PKCE, server-side code-to-token exchange, back-channel logout at `/backchannel-logout` |
+| `shop` | 8081 | Quarkus, Qute templates | Confidential client `shop`: Authorization Code Flow + PKCE, server-side code-to-token exchange, `private_key_jwt` client auth, back-channel logout at `/backchannel-logout` |
 | `pim` | 8082 | Quarkus | Bearer-only resource server, requires audience `pim` |
 | `cart` | 8083 | **Spring Boot** | OAuth2 resource server, requires audience `cart`; cart is keyed by the JWT `sub` |
 | `checkout` | 3000 | React + Vite, `keycloak-js` | Public client `checkout` (`public/keycloak.json`), `login-required` |
@@ -39,9 +39,11 @@ Token flows. This is the main thing the demo shows, and it spans several files:
 - **shop → cart**: `CartClient` uses `@AccessToken`, so it **propagates the user's access token**.
 - **checkout → cart**: the axios interceptor in `checkout/src/index.jsx` refreshes the token (`updateToken(5)`) and sends it as a Bearer token straight to `https://localhost:8083`. The browser helpers `window.setAcrValues()` and `window.setScope()` store ACR or scope in sessionStorage for step-up auth demos.
 
+Shop client authentication: both `quarkus.oidc` (code-to-token exchange) and `quarkus.oidc-client` (client credentials) sign a `private_key_jwt` assertion with `shop/src/main/resources/certs/client-jwt.key` and `kid` from `token-key-id`; that is plain Quarkus config. Quarkus has no plain JWKS endpoint (it only publishes the public key in a Client ID Metadata Document, which needs an HTTPS URL as client id), so `JwksResource` serves `/.well-known/jwks.json` and derives the public key from the same private key and `kid`. In the realm, the `shop` client uses `client-jwt` with `jwks.url` `https://bookshop:8081/.well-known/jwks.json`; Keycloak must trust the shop's TLS cert for that. Keycloak's CIMD support (experimental, `--features=cimd`) was rejected: it targets clients that aren't registered in advance, but `shop` needs a service account, audience mappers and back-channel logout.
+
 Cart security details (`cart/.../SecurityConfig.java`): a custom `NimbusJwtDecoder` loads the JWKS from `AUTH_SERVER_URL` (internal URL) with a trust-all HTTP client, but validates the issuer against `AUTH_SERVER_PUBLIC_URL`. That split matters when Keycloak is reachable under different internal and public hostnames, as in Docker. `AudienceValidator` enforces the `aud` claim. `SecurityConfigAlternative` is an inactive variant (its annotations are commented out) that authorizes by the realm role `service-role`.
 
-Key env vars: `AUTH_SERVER_URL`, `AUTH_SERVER_PUBLIC_URL` (also used by shop for the account-console link), `SHOP_CLIENT_ID`, `SHOP_CLIENT_SECRET`, `PIM_AUDIENCE`, `CART_AUDIENCE`.
+Key env vars: `AUTH_SERVER_URL`, `AUTH_SERVER_PUBLIC_URL` (also used by shop for the account-console link), `SHOP_CLIENT_ID`, `SHOP_CLIENT_JWT_KEY_FILE`, `SHOP_CLIENT_JWT_KEY_ID`, `PIM_AUDIENCE`, `CART_AUDIENCE`.
 
 ## HTTP-only mode (GitHub Codespaces)
 
@@ -51,7 +53,7 @@ HTTPS is the default. Setting `HTTP_ONLY=true` in the container makes `docker/en
 - `CHECKOUT_CHECK_LOGIN_IFRAME` (default `true`, any mode) sets keycloak-js `checkLoginIframe` via `config.js`. With `false`, keycloak-js also skips its 3rd-party cookie check iframe (keycloak-js 25, `check3pCookiesSupported`). In Codespaces, that iframe gets GitHub's "Codespaces Access Port" warning page (public port) or the GitHub login (private port), so checkout hangs until the Keycloak URL was opened once directly.
 - Browser-facing URLs are configurable instead of host:port: `bookshop.checkout-url` (shop → checkout link), and `window.BOOKSHOP_CONFIG` in `checkout/public/config.js` (`cartUrl`, `shopUrl`). Unset values fall back to the local HTTPS defaults.
 - The devcontainer image is pinned to `base:ubuntu-24.04`. Plain `base:ubuntu` resolves to 26.04, where docker-in-docker can't install Docker.
-- `.devcontainer/start.sh` runs `docker-compose.codespaces.yml`. It then sets `rootUrl` of the `shop` and `checkout` clients and shop's back-channel logout URL to the Codespaces URLs via `kcadm`, leaving `bookshop-realm.json` untouched. In Codespaces, ports 8080 and 8083 must be public, because the browser calls them cross-origin.
+- `.devcontainer/start.sh` runs `docker-compose.codespaces.yml`. It then sets `rootUrl` of the `shop` and `checkout` clients and shop's back-channel logout URL to the Codespaces URLs via `kcadm`, as well as shop's `jwks.url` (`http://bookshop:8081/...`), leaving `bookshop-realm.json` untouched. In Codespaces, ports 8080 and 8083 must be public, because the browser calls them cross-origin.
 - Codespaces proxy headers, measured with a header-echo server on 2026-11-27: `Host` is rewritten to `localhost:<port>`, but `X-Forwarded-Host` (public host), `X-Forwarded-Proto: https` and `X-Forwarded-Port: 443` are set. That is why shop's forwarded-host setting works. A same-origin `Origin` is rewritten to `http://localhost:<port>`; a foreign `Origin` (e.g. from the checkout port) is passed unchanged.
 
 ## Build / packaging layout
