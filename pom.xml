@@ -14,14 +14,14 @@
 		<maven-compiler.parameters>true</maven-compiler.parameters>
 		<maven-compiler.version>3.14.1</maven-compiler.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<quarkus.version>3.33.2</quarkus.version>
+		<quarkus.version>4.0.2</quarkus.version>
 	</properties>
 
 	<dependencyManagement>
 		<dependencies>
 			<dependency>
-				<groupId>io.quarkus</groupId>
-				<artifactId>quarkus-universe-bom</artifactId>
+				<groupId>io.quarkus.platform</groupId>
+				<artifactId>quarkus-bom</artifactId>
 				<version>${quarkus.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
