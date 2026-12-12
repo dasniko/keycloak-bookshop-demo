@@ -62,6 +62,7 @@ HTTPS is the default. Setting `HTTP_ONLY=true` in the container makes `docker/en
 
 - The root `pom.xml` is the parent of `shop`, `pim` and `checkout` and imports the Quarkus BOM (`quarkus.version`). `cart` is listed as a module but uses `spring-boot-starter-parent` as its parent, so Quarkus and root-pom settings do not apply to it.
 - `checkout` is built through Maven with `exec-maven-plugin`: `yarn install` at compile and `yarn build` at package, which writes to `checkout/dist`. Building it needs `yarn` on the PATH.
+- checkout uses React 19 and Vite 8 (`@vitejs/plugin-react` 6), which need Node `^20.19 || >=22.12`. The Vite config is `vite.config.mjs`: Vite 8 warns about ESM syntax in a `.js` config without `"type": "module"`.
 - Quarkus modules package as uber-jars (`*-runner.jar`). `docker/Dockerfile` copies them, the cart jar and `checkout/dist` (served by nginx using `checkout/deployment/nginx.conf`) into a single UBI image. `docker/entrypoint.sh` starts all four processes.
 - **Version bumps** touch several files: all `pom.xml` files, `docker/Dockerfile` (`ARG VERSION`), `deploy.sh` (`TAG`), `docker-compose.yml` and `README.adoc`. The Dockerfile's `COPY` paths include the version.
 - CI (`.github/workflows/build-and-deploy.yml`) builds on every push. On `main` it also pushes a multi-arch image to `ghcr.io/<repo>:<project.version>`.

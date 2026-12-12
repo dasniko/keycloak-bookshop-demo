@@ -12,16 +12,15 @@
 	"license": "UNLICENSED",
 	"private": true,
 	"devDependencies": {
-		"@babel/plugin-proposal-private-property-in-object": "^7.21.11",
-		"@types/react": "^18.2.17",
-		"@vitejs/plugin-react": "^4.0.4",
-		"vite": "^4.4.8"
+		"@types/react": "^19.3.3",
+		"@vitejs/plugin-react": "^6.3.1",
+		"vite": "^8.4.2"
 	},
 	"dependencies": {
 		"bootstrap": "^5.3.3",
 		"keycloak-js": "^26.2.5",
-		"react": "^18.2.0",
-		"react-dom": "^18.2.0"
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
 	},
 	"browserslist": [
 		"defaults and supports es6-module",
