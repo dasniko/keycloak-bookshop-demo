@@ -17,7 +17,7 @@
 		"vite": "^8.4.2"
 	},
 	"dependencies": {
-		"bootstrap": "^5.3.3",
+		"bootstrap": "^5.3.9",
 		"keycloak-js": "^26.2.5",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1"
