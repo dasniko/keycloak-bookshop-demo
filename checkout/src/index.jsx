@@ -16,25 +16,27 @@ axios.interceptors.request.use((config) =>
 			config.headers.Authorization = `Bearer ${kc.token}`;
 			return Promise.resolve(config);
 		})
-		.catch(kc.login)
+		.catch(() => login())
 );
 
 
 // APP
 
+// No onLoad 'login-required': since keycloak-js 26, acr_values can only be passed to login(), not to init().
+// login() and onAuthLogout replace it: a session ended elsewhere leads to a new login, as with 'login-required'.
+const login = () => kc.login({ acrValues: window.sessionStorage.getItem('ACR') || undefined });
+kc.onAuthLogout = login;
+
 kc.init({
-	onLoad: 'login-required',
 	checkLoginIframe: window.BOOKSHOP_CONFIG?.checkLoginIframe ?? true,
 	enableLogging: true,
-	acrValues: window.sessionStorage.getItem('ACR'),
 	scope: window.sessionStorage.getItem('scope') || undefined,
 })
 	.then((authenticated) => {
 		if (!authenticated) {
-			console.log("user is not authenticated..!");
-		} else {
-			createRoot(document.getElementById("app")).render(<Checkout kc={kc}/>)
+			return login();
 		}
+		createRoot(document.getElementById("app")).render(<Checkout kc={kc}/>)
 	})
 	.catch(console.error);
 
