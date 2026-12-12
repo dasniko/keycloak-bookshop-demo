@@ -18,6 +18,10 @@ The `shop` gets its products from the `pim` (product information management) ser
 The `cart` service (Spring Boot based) stores the products a user wants to "buy".
 So, it has to be accessed in the context of the user, but users can't access it directly, that's why the web apps (both, `shop` _and_ `checkout`) have to _propagate_ the users access token to the `cart`.
 
+The `checkout` gets DPoP-bound access tokens (https://www.rfc-editor.org/rfc/rfc9449[RFC 9449]): the Keycloak client `checkout` requires DPoP, and keycloak-js signs a DPoP proof for each call to the `cart` with a key pair kept in the browser.
+A stolen token is useless without that key.
+The `shop` keeps propagating a plain Bearer token. The `cart` accepts both: it checks the proof for the `DPoP` scheme and rejects DPoP-bound tokens sent as `Bearer`.
+
 == Architectural Overview
 
 image:architecture.svg[]

@@ -1,22 +1,20 @@
-import axios from "axios";
 import { useEffect, useState } from "react";
 
-const Checkout = ({ kc }) => {
+const Checkout = ({ kc, cartFetch }) => {
 
 	const [books, setBooks] = useState([]);
 
 	useEffect(() => {
-		axios.get('/cart')
-			.then((response) => {
-				setBooks(response.data);
-			})
+		cartFetch('/cart')
+			.then((response) => response.json())
+			.then(setBooks)
 			.catch(console.error);
 	}, []);
 
 	const doCheckout = () => {
 		window.alert('Thank you for your order!');
 		console.log(`User ${kc.idTokenParsed?.preferred_username} just bought these books: ${books.map((b) => b.title).join(', ')}`);
-		axios.delete('/cart').then(() => setBooks([]));
+		cartFetch('/cart', { method: 'DELETE' }).then(() => setBooks([])).catch(console.error);
 	};
 
 	const getShopLink = () => {

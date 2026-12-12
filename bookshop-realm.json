@@ -31,7 +31,8 @@
 		"attributes" : {
 			"post.logout.redirect.uris" : "+",
 			"use.refresh.tokens" : "true",
-			"pkce.code.challenge.method" : "S256"
+			"pkce.code.challenge.method" : "S256",
+			"dpop.bound.access.tokens" : "true"
 		},
 		"fullScopeAllowed" : true,
 		"defaultClientScopes" : [ "web-origins", "acr", "profile", "roles", "email", "basic" ],
