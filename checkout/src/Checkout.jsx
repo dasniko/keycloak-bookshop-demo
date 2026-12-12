@@ -42,7 +42,12 @@ const Checkout = ({ kc, cartFetch }) => {
 						</svg>
 					)}
 					</li>
-					<li className="nav-item"><a href="#" onClick={() => kc.logout()} className="nav-link">Logout</a></li>
+					<li className="nav-item"><a href="#" onClick={(e) => {
+						// keycloak-js uses location.href as post_logout_redirect_uri, and since the DPoP update it reads it only after an await.
+						// Without preventDefault, href="#" has changed it to ".../#" by then, which Keycloak rejects as an invalid redirect URI.
+						e.preventDefault();
+						kc.logout();
+					}} className="nav-link">Logout</a></li>
 				</ul>
 			</header>
 			<main className="mx-auto my-5" style={{ width: 600 }}>
