@@ -7,10 +7,14 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HOSTNAME: http://localhost:8080
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Keycloak fetches shop's JWKS from https://bookshop:8081, whose self-signed cert is issued for localhost only
+      KC_TRUSTSTORE_PATHS: /opt/keycloak/conf/truststores/bookshop.crt
+      KC_TLS_HOSTNAME_VERIFIER: ANY
     ports:
       - "8080:8080"
     volumes:
       - ./bookshop-realm.json:/opt/keycloak/data/import/bookshop-realm.json
+      - ./checkout/.tls/localhost.crt:/opt/keycloak/conf/truststores/bookshop.crt:ro
 
   bookshop:
     image: ghcr.io/dasniko/keycloak-bookshop-demo:0.0.13
@@ -18,6 +22,7 @@ services:
     environment:
       WAITFORIT_TIMEOUT: "60"
       AUTH_SERVER_URL: http://keycloak:8080/realms/bookshop
+      AUTH_SERVER_PUBLIC_URL: http://localhost:8080/realms/bookshop
       SHOP_CLIENT_ID: shop
     ports:
       - "3000:3000"
