@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi9/ubi-minimal:9.7
+FROM registry.access.redhat.com/ubi10/ubi-minimal:10.2
 
 ARG VERSION=0.0.13
 
