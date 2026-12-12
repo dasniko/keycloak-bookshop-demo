@@ -8,6 +8,8 @@ Demo landscape showing different kinds of user and client authentication with Ke
 
 ## Build & Run
 
+The project targets Java 25 (`java.version` in the root and cart poms, the Docker image's JDK, CI). Building with an older JDK fails.
+
 There are no tests in this repository.
 
 ```bash
@@ -43,7 +45,7 @@ Shop client authentication: both `quarkus.oidc` (code-to-token exchange) and `qu
 
 Cart DPoP (Spring Security 7.1+, `SecurityConfig`): `.dPoP(...)` must be enabled explicitly. Its filter handles only the `DPoP` scheme and checks the proof (`htm`, `htu`, `iat`, `jti` replay, `ath`, `cnf.jkt`); Bearer requests keep the `jwt()` path, so shop needs no DPoP. `BearerTokenAuthenticationFilter` itself rejects DPoP-bound tokens (`cnf.jkt`) sent as Bearer, so no own guard is needed (one was written and removed as dead code). Spring exempts only Bearer requests from CSRF, not DPoP requests, so `SecurityConfig` adds a CSRF exemption for the `DPoP` scheme; without it, POST/DELETE with DPoP fail with 401 (verified 2026-12-12; Spring Security 7.2 still exempts only Bearer). The proof's `htu` is compared with `request.getRequestURL()`, hence `server.request.header.forwarded.strategy=framework` in `application-http.properties` (Spring Boot 4.2 name, replaces `server.forward-headers-strategy`) for the Codespaces proxy (untested in Codespaces).
 
-Cart security details (`cart/.../SecurityConfig.java`): a custom `NimbusJwtDecoder` loads the JWKS from `AUTH_SERVER_URL` (internal URL) with a trust-all HTTP client, but validates the issuer against `AUTH_SERVER_PUBLIC_URL`. That split matters when Keycloak is reachable under different internal and public hostnames, as in Docker. `AudienceValidator` enforces the `aud` claim. The JWKS `RestTemplate` triggers a deprecation warning (deprecated for removal in Spring Framework 7.1), but `NimbusJwtDecoder.withJwkSetUri(...).restOperations(...)` only takes `RestOperations` in Spring Security 7.2, so it stays for now. cart sets `java.version` 21; the Spring Boot parent would default to 17. `SecurityConfigAlternative` is an inactive variant (its annotations are commented out) that authorizes by the realm role `service-role`.
+Cart security details (`cart/.../SecurityConfig.java`): a custom `NimbusJwtDecoder` loads the JWKS from `AUTH_SERVER_URL` (internal URL) with a trust-all HTTP client, but validates the issuer against `AUTH_SERVER_PUBLIC_URL`. That split matters when Keycloak is reachable under different internal and public hostnames, as in Docker. `AudienceValidator` enforces the `aud` claim. The JWKS `RestTemplate` triggers a deprecation warning (deprecated for removal in Spring Framework 7.1), but `NimbusJwtDecoder.withJwkSetUri(...).restOperations(...)` only takes `RestOperations` in Spring Security 7.2, so it stays for now. cart sets `java.version` itself (Spring Boot parent default: 17). `SecurityConfigAlternative` is an inactive variant (its annotations are commented out) that authorizes by the realm role `service-role`.
 
 Key env vars: `AUTH_SERVER_URL`, `AUTH_SERVER_PUBLIC_URL` (also used by shop for the account-console link), `SHOP_CLIENT_ID`, `SHOP_CLIENT_JWT_KEY_FILE`, `SHOP_CLIENT_JWT_KEY_ID`, `PIM_AUDIENCE`, `CART_AUDIENCE`.
 

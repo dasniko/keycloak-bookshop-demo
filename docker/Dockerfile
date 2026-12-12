@@ -9,7 +9,7 @@ LABEL org.opencontainers.image.description="All-in-one demo container"
 
 ENV LANG='en_US.UTF-8' LANGUAGE='en_US:en'
 # Install java and nginx
-RUN microdnf install ca-certificates java-21-openjdk-headless nginx -y \
+RUN microdnf install ca-certificates java-25-openjdk-headless nginx -y \
     && microdnf update -y \
     && microdnf clean all -y \
     && mkdir /deployments \
